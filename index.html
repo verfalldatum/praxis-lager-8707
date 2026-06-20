@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Praxis Lager</title>
+<style>
+  :root{
+    --bg:#F6F7F9;
+    --surface:#FFFFFF;
+    --ink:#1C2430;
+    --ink-muted:#5B6472;
+    --line:#E3E6EA;
+    --rot:#C23B36;
+    --rot-soft:#FBEAE9;
+    --blau:#2C5C8F;
+    --blau-soft:#E8F0F8;
+    --warn:#B5781F;
+    --warn-soft:#FBF1DE;
+    --ok:#3A7A53;
+    --radius:14px;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+  body{
+    max-width:480px;margin:0 auto;min-height:100vh;
+    padding-bottom:96px;position:relative;
+  }
+  button{font-family:inherit;}
+  h1,h2,h3{margin:0;}
+  .hidden{display:none !important;}
+
+  /* top bar */
+  .topbar{
+    position:sticky;top:0;z-index:20;background:var(--surface);
+    border-bottom:1px solid var(--line);
+    padding:10px 14px;display:flex;align-items:center;gap:10px;
+  }
+  .topbar .title{font-size:15px;font-weight:600;letter-spacing:.2px;flex:1;}
+  .arzt-tab{
+    display:flex;align-items:center;gap:8px;border:none;border-radius:999px;
+    padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer;color:#fff;
+    transition:transform .15s ease;
+  }
+  .arzt-tab:active{transform:scale(.96);}
+  .arzt-tab.rot{background:var(--rot);}
+  .arzt-tab.blau{background:var(--blau);}
+  .dot{width:10px;height:10px;border-radius:50%;background:#fff;display:inline-block;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--ink-muted);
+  }
+  .icon-btn:active{background:var(--bg);}
+
+  /* backup banner */
+  .banner{
+    margin:12px 14px 0;padding:12px 14px;border-radius:var(--radius);
+    background:var(--warn-soft);color:#5b4413;font-size:13.5px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .banner.ok{background:#E7F3EC;color:#28523A;}
+  .banner button{
+    border:none;background:var(--ink);color:#fff;padding:7px 12px;border-radius:8px;
+    font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  }
+
+  /* list */
+  main{padding:14px;}
+  .empty-state{
+    text-align:center;color:var(--ink-muted);padding:48px 20px;font-size:14px;line-height:1.5;
+  }
+  .item-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 14px;margin-bottom:10px;
+  }
+  .item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .item-name{font-weight:600;font-size:15px;line-height:1.3;}
+  .item-code{font-family:var(--mono);font-size:11.5px;color:var(--ink-muted);margin-top:2px;}
+  .badge{
+    font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;
+  }
+  .badge.urgent{background:var(--rot-soft);color:var(--rot);}
+  .badge.soon{background:var(--warn-soft);color:var(--warn);}
+  .badge.fine{background:#EEF1F4;color:var(--ink-muted);}
+  .item-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+  .qty-control{display:flex;align-items:center;gap:10px;}
+  .qty-btn{
+    width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);
+    font-size:16px;line-height:1;cursor:pointer;color:var(--ink);
+  }
+  .qty-val{min-width:20px;text-align:center;font-weight:600;font-size:14.5px;}
+  .item-actions{display:flex;gap:6px;}
+  .text-btn{
+    border:none;background:none;color:var(--ink-muted);font-size:12.5px;cursor:pointer;
+    text-decoration:underline;padding:4px;
+  }
+
+  /* FAB */
+  .fab{
+    position:fixed;left:50%;transform:translateX(calc(-50% + 0px));bottom:22px;
+    width:min(452px,calc(100% - 28px));max-width:452px;
+  }
+  .fab-inner{
+    margin:0 auto;max-width:452px;display:flex;justify-content:flex-end;
+  }
+  .fab-btn{
+    background:var(--ink);color:#fff;border:none;border-radius:999px;
+    padding:16px 22px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;
+    box-shadow:0 6px 18px rgba(28,36,48,.25);cursor:pointer;
+  }
+  .fab-btn:active{transform:scale(.97);}
+
+  /* modal */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(20,24,30,.55);z-index:50;
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .modal{
+    background:var(--surface);width:100%;max-width:480px;border-radius:18px 18px 0 0;
+    padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+    max-height:88vh;overflow-y:auto;
+  }
+  .modal h2{font-size:17px;margin-bottom:4px;}
+  .modal .sub{color:var(--ink-muted);font-size:13px;margin-bottom:14px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-muted);margin-bottom:5px;}
+  .field input, .field select{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:15px;background:var(--bg);color:var(--ink);font-family:inherit;
+  }
+  .field input:focus, .field select:focus{outline:2px solid var(--blau);outline-offset:1px;}
+  .row2{display:flex;gap:10px;}
+  .row2 .field{flex:1;}
+  .modal-actions{display:flex;gap:10px;margin-top:16px;}
+  .btn{
+    flex:1;padding:13px;border-radius:10px;border:none;font-weight:700;font-size:14.5px;cursor:pointer;
+  }
+  .btn.primary{background:var(--ink);color:#fff;}
+  .btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line);}
+  .btn:active{transform:scale(.98);}
+
+  #reader{width:100%;border-radius:12px;overflow:hidden;background:#000;min-height:260px;}
+  .scan-hint{text-align:center;font-size:13px;color:var(--ink-muted);margin-top:10px;}
+  .manual-link{display:block;text-align:center;margin-top:14px;color:var(--blau);font-size:13.5px;text-decoration:underline;cursor:pointer;background:none;border:none;width:100%;font-family:inherit;}
+
+  .photo-preview{
+    width:100%;border-radius:10px;margin-top:6px;border:1px solid var(--line);display:block;
+  }
+  .choose-arzt{display:flex;gap:10px;margin-bottom:14px;}
+  .choose-arzt button{
+    flex:1;padding:16px 8px;border-radius:12px;border:2px solid transparent;font-weight:700;color:#fff;
+    font-size:14px;cursor:pointer;
+  }
+  .choose-arzt button.rot{background:var(--rot);}
+  .choose-arzt button.blau{background:var(--blau);}
+  .or-divider{text-align:center;color:var(--ink-muted);font-size:12px;margin:6px 0 12px;}
+
+  .setup-step{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;margin-bottom:12px;display:flex;align-items:center;gap:12px;
+  }
+  .setup-step .dotbig{width:22px;height:22px;border-radius:50%;flex-shrink:0;}
+  .setup-step .dotbig.rot{background:var(--rot);}
+  .setup-step .dotbig.blau{background:var(--blau);}
+  .setup-step .info{flex:1;}
+  .setup-step .info b{display:block;font-size:14.5px;}
+  .setup-step .info span{font-size:12.5px;color:var(--ink-muted);}
+  .setup-step .ok-check{color:var(--ok);font-weight:700;font-size:13px;}
+
+  .toast{
+    position:fixed;bottom:100px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;
+    z-index:80;opacity:0;transition:opacity .25s ease;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+  <!-- ===== SETUP SCREEN ===== -->
+  <div id="screen-setup" class="hidden">
+    <div class="topbar"><div class="title">Einrichtung</div></div>
+    <main>
+      <p style="font-size:13.5px;color:var(--ink-muted);line-height:1.5;margin-bottom:16px;">
+        Jeder Arzt hat ein Badge mit rotem oder blauem Punkt und einem QR-Code darunter.
+        Einmalig hier einscannen, danach erkennt die App automatisch, wer aktiv ist.
+      </p>
+      <div class="setup-step">
+        <div class="dotbig rot"></div>
+        <div class="info"><b>Arzt Rot</b><span id="setup-rot-status">Noch nicht registriert</span></div>
+        <button class="icon-btn" onclick="startBadgeSetup('rot')" aria-label="Badge Rot scannen">📷</button>
+      </div>
+      <div class="setup-step">
+        <div class="dotbig blau"></div>
+        <div class="info"><b>Arzt Blau</b><span id="setup-blau-status">Noch nicht registriert</span></div>
+        <button class="icon-btn" onclick="startBadgeSetup('blau')" aria-label="Badge Blau scannen">📷</button>
+      </div>
+      <button class="btn primary" style="width:100%;margin-top:8px;" onclick="finishSetup()">Weiter zur App</button>
+      <button class="manual-link" onclick="finishSetup()">Überspringen, Badges später einrichten</button>
+    </main>
+  </div>
+
+  <!-- ===== MAIN SCREEN ===== -->
+  <div id="screen-main" class="hidden">
+    <div class="topbar">
+      <button id="arzt-tab" class="arzt-tab rot" onclick="openSwitchArzt()">
+        <span class="dot"></span><span id="arzt-tab-label">Rot</span> ↻
+      </button>
+      <button class="icon-btn" onclick="openSettings()" aria-label="Einstellungen">⚙️</button>
+    </div>
+
+    <div id="backup-banner" class="banner hidden">
+      <span id="backup-banner-text"></span>
+      <button onclick="doBackup()">Sichern</button>
+    </div>
+
+    <main>
+      <div id="list"></div>
+    </main>
+
+    <div class="fab">
+      <div class="fab-inner">
+        <button class="fab-btn" onclick="openScanForItem()">＋ Packung erfassen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ============== persistence (IndexedDB) ============== */
+const DB_NAME='praxisLagerDB', DB_VERSION=1;
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains('items')){
+        const store = db.createObjectStore('items', {keyPath:'id'});
+        store.createIndex('byArzt','arzt',{unique:false});
+      }
+      if(!db.objectStoreNames.contains('meta')){
+        db.createObjectStore('meta', {keyPath:'key'});
+      }
+    };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e.target.error);
+  });
+}
+const dbReady = openDB();
+async function dbPut(store, value){ const db = await dbReady; return new Promise((res,rej)=>{ const tx=db.transaction(store,'readwrite'); tx.objectStore(store).put(value); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+async function dbGet(store, key){ const db = await dbReady; return new Promise((res,rej)=>{ const tx=db.transaction(store,'readonly'); const r=tx.objectStore(store).get(key); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function dbGetAll(store){ const db = await dbReady; return new Promise((res,rej)=>{ const tx=db.transaction(store,'readonly'); const r=tx.objectStore(store).getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function dbDelete(store, key){ const db = await dbReady; return new Promise((res,rej)=>{ const tx=db.transaction(store,'readwrite'); tx.objectStore(store).delete(key); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+
+async function getMeta(key, fallback){ const r = await dbGet('meta', key); return r ? r.value : fallback; }
+async function setMeta(key, value){ return dbPut('meta', {key, value}); }
+
+/* ============== helpers ============== */
+function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r=Math.random()*16|0; const v = c==='x'?r:(r&0x3|0x8); return v.toString(16); }); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function isSameDay(isoA, isoB){ return isoA && isoA.slice(0,10) === isoB.slice(0,10); }
+function normGtin(s){ if(!s) return ''; const t = s.replace(/^0+/, ''); return t || '0'; }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* GS1 element string parser (simplified, covers AI 01/17/11/15/10/21) */
+function parseGS1(raw){
+  if(!raw) return null;
+  let text = raw.replace(/^\][A-Za-z0-9]{2}/, '');
+  const GS = '\u001D';
+  let i = 0;
+  const out = {};
+  const twoDigitAIs = ['01','11','15','17','10','21'];
+  let guard = 0;
+  while(i < text.length && guard < 50){
+    guard++;
+    const ai2 = text.substr(i,2);
+    if(!twoDigitAIs.includes(ai2)){
+      const gsIdx = text.indexOf(GS, i);
+      if(gsIdx === -1) break;
+      i = gsIdx + 1;
+      continue;
+    }
+    i += 2;
+    if(ai2 === '01'){
+      out.gtin = text.substr(i,14);
+      i += 14;
+    } else if(ai2 === '17' || ai2 === '11' || ai2 === '15'){
+      const d = text.substr(i,6);
+      i += 6;
+      if(/^\d{6}$/.test(d)){
+        const yy = parseInt(d.substr(0,2),10);
+        const mm = d.substr(2,2);
+        let dd = d.substr(4,2);
+        if(dd === '00') dd = '01';
+        const yyyy = yy <= 50 ? 2000+yy : 1900+yy;
+        const key = ai2==='17' ? 'expiry' : (ai2==='11' ? 'prodDate' : 'bestBefore');
+        out[key] = `${yyyy}-${mm}-${dd}`;
+      }
+    } else if(ai2 === '10' || ai2 === '21'){
+      const gsIdx = text.indexOf(GS, i);
+      const end = gsIdx === -1 ? text.length : gsIdx;
+      const val = text.substring(i, end);
+      i = gsIdx === -1 ? text.length : gsIdx + 1;
+      if(ai2 === '10') out.batch = val; else out.serial = val;
+    }
+  }
+  return out.gtin ? out : null;
+}
+
+function expiryStatus(expiry){
+  if(!expiry) return {cls:'fine', label:'kein Datum'};
+  const days = Math.floor((new Date(expiry) - new Date(todayStr())) / 86400000);
+  if(days < 30) return {cls:'urgent', label: days < 0 ? 'abgelaufen' : `noch ${days} Tage`};
+  if(days < 90) return {cls:'soon', label:`noch ${days} Tage`};
+  return {cls:'fine', label: expiry};
+}
+
+/* ============== app state ============== */
+let activeArzt = 'rot';
+let lastScanContext = null; // 'badge-setup-rot' | 'badge-setup-blau' | 'switch' | 'item'
+let pendingDraft = null;
+let html5QrCode = null;
+
+/* ============== boot ============== */
+async function boot(){
+  const badges = await getMeta('arztBadges', {rot:null, blau:null});
+  if(!badges.rot && !badges.blau){
+    document.getElementById('screen-setup').classList.remove('hidden');
+  } else {
+    await enterMain();
+  }
+}
+async function enterMain(){
+  activeArzt = await getMeta('activeArzt', 'rot');
+  document.getElementById('screen-setup').classList.add('hidden');
+  document.getElementById('screen-main').classList.remove('hidden');
+  updateArztTab();
+  await renderBackupBanner();
+  await renderList();
+}
+
+/* ============== setup screen ============== */
+async function refreshSetupStatus(){
+  const badges = await getMeta('arztBadges', {rot:null, blau:null});
+  document.getElementById('setup-rot-status').textContent = badges.rot ? '✓ registriert' : 'Noch nicht registriert';
+  document.getElementById('setup-blau-status').textContent = badges.blau ? '✓ registriert' : 'Noch nicht registriert';
+}
+function startBadgeSetup(which){
+  lastScanContext = 'badge-setup-' + which;
+  openScanModal('Badge ' + (which==='rot'?'Rot':'Blau') + ' scannen', 'QR-Code des Badges in den Rahmen halten.', false);
+}
+function finishSetup(){ enterMain(); }
+
+/* ============== arzt switching ============== */
+function updateArztTab(){
+  const tab = document.getElementById('arzt-tab');
+  tab.classList.remove('rot','blau');
+  tab.classList.add(activeArzt);
+  document.getElementById('arzt-tab-label').textContent = activeArzt === 'rot' ? 'Rot' : 'Blau';
+}
+function openSwitchArzt(){
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.id = 'switch-modal';
+  backdrop.innerHTML = `
+    <div class="modal">
+      <h2>Arzt wechseln</h2>
+      <div class="sub">Badge scannen oder manuell auswählen</div>
+      <button class="btn primary" style="width:100%;margin-bottom:14px;" onclick="closeSwitchModal(); startBadgeSwitch();">📷 Badge scannen</button>
+      <div class="or-divider">oder manuell</div>
+      <div class="choose-arzt">
+        <button class="rot" onclick="setActiveArzt('rot'); closeSwitchModal();">● Rot</button>
+        <button class="blau" onclick="setActiveArzt('blau'); closeSwitchModal();">● Blau</button>
+      </div>
+      <button class="btn ghost" style="width:100%;" onclick="closeSwitchModal()">Abbrechen</button>
+    </div>`;
+  document.body.appendChild(backdrop);
+}
+function closeSwitchModal(){ const m = document.getElementById('switch-modal'); if(m) m.remove(); }
+function startBadgeSwitch(){
+  lastScanContext = 'switch';
+  openScanModal('Badge scannen', 'QR-Code des Badges in den Rahmen halten.', false);
+}
+async function setActiveArzt(which){
+  activeArzt = which;
+  await setMeta('activeArzt', which);
+  updateArztTab();
+  await renderList();
+  showToast('Aktiver Arzt: ' + (which==='rot'?'Rot':'Blau'));
+}
+
+/* ============== settings ============== */
+function openSettings(){
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.id = 'settings-modal';
+  backdrop.innerHTML = `
+    <div class="modal">
+      <h2>Einstellungen</h2>
+      <div class="sub">Praxis-Lagerverwaltung</div>
+      <button class="btn ghost" style="width:100%;margin-bottom:10px;" onclick="closeSettingsModal(); document.getElementById('screen-main').classList.add('hidden'); document.getElementById('screen-setup').classList.remove('hidden'); refreshSetupStatus();">Badges neu registrieren</button>
+      <button class="btn ghost" style="width:100%;margin-bottom:10px;" onclick="doBackup()">Backup jetzt exportieren</button>
+      <button class="btn ghost" style="width:100%;margin-bottom:14px;color:var(--rot);" onclick="confirmWipe()">Alle Daten löschen</button>
+      <p style="font-size:12px;color:var(--ink-muted);line-height:1.5;">
+        Hinweis: einfaches Hilfswerkzeug ohne Anbindung an die offizielle Refdata-Artikeldatenbank.
+        Verfalldaten und Mengen periodisch stichprobenartig prüfen. Betäubungsmittel separat dokumentieren.
+      </p>
+      <button class="btn primary" style="width:100%;margin-top:10px;" onclick="closeSettingsModal()">Schliessen</button>
+    </div>`;
+  document.body.appendChild(backdrop);
+}
+function closeSettingsModal(){ const m = document.getElementById('settings-modal'); if(m) m.remove(); }
+async function confirmWipe(){
+  if(!confirm('Wirklich ALLE erfassten Packungen und Einstellungen löschen? Das kann nicht rückgängig gemacht werden.')) return;
+  const db = await dbReady;
+  await new Promise((res,rej)=>{ const tx=db.transaction(['items','meta'],'readwrite'); tx.objectStore('items').clear(); tx.objectStore('meta').clear(); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); });
+  closeSettingsModal();
+  location.reload();
+}
+
+/* ============== backup banner ============== */
+async function renderBackupBanner(){
+  const last = await getMeta('lastBackup', null);
+  const banner = document.getElementById('backup-banner');
+  const text = document.getElementById('backup-banner-text');
+  if(last && isSameDay(last, new Date().toISOString())){
+    banner.classList.remove('hidden'); banner.classList.add('ok');
+    text.textContent = 'Heutiges Backup gesendet ✓';
+    banner.querySelector('button').textContent = 'Erneut senden';
+  } else {
+    banner.classList.remove('hidden'); banner.classList.remove('ok');
+    text.textContent = 'Heutiges Backup noch nicht gesendet';
+    banner.querySelector('button').textContent = 'Sichern';
+  }
+}
+
+async function buildWorkbook(){
+  const items = await dbGetAll('items');
+  items.sort((a,b)=> (a.arzt+a.name).localeCompare(b.arzt+b.name));
+  const rows = items.map(it => ({
+    Arzt: it.arzt === 'rot' ? 'Rot' : 'Blau',
+    Name: it.name || '',
+    GTIN: it.gtin || '',
+    Pharmacode: it.pharmacode || '',
+    Charge: it.batch || '',
+    Verfalldatum: it.expiry || '',
+    Menge: it.qty,
+    Foto: it.photo ? 'ja' : 'nein',
+    'Erfasst am': it.createdAt ? it.createdAt.slice(0,10) : '',
+    'Geändert am': it.updatedAt ? it.updatedAt.slice(0,10) : ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:6},{wch:28},{wch:16},{wch:12},{wch:14},{wch:13},{wch:7},{wch:6},{wch:11},{wch:11}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Lagerbestand');
+  return wb;
+}
+
+async function doBackup(){
+  const wb = await buildWorkbook();
+  const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const blob = new Blob([wbout], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const filename = `praxis-lager-backup-${todayStr()}.xlsx`;
+  let shared = false;
+  try{
+    const file = new File([blob], filename, {type: blob.type});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:'Praxis Lager Backup', text:`Lagerbestand Backup vom ${todayStr()}`});
+      shared = true;
+    }
+  } catch(e){
+    if(e.name === 'AbortError'){ return; } // user cancelled, don't mark as done
+  }
+  if(!shared){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Backup heruntergeladen – bitte manuell per Mail anhängen');
+  }
+  await setMeta('lastBackup', new Date().toISOString());
+  await renderBackupBanner();
+}
+
+/* ============== list rendering ============== */
+async function renderList(){
+  const all = await dbGetAll('items');
+  const items = all.filter(it => it.arzt === activeArzt);
+  items.sort((a,b)=>{
+    if(a.expiry && b.expiry) return a.expiry.localeCompare(b.expiry);
+    if(a.expiry) return -1;
+    if(b.expiry) return 1;
+    return (a.name||'').localeCompare(b.name||'');
+  });
+  const list = document.getElementById('list');
+  if(items.length === 0){
+    list.innerHTML = `<div class="empty-state">Noch keine Packungen erfasst.<br>Tippe unten auf <b>＋ Packung erfassen</b>, um die erste zu scannen.</div>`;
+    return;
+  }
+  list.innerHTML = items.map(it => {
+    const st = expiryStatus(it.expiry);
+    return `
+    <div class="item-card">
+      <div class="item-top">
+        <div>
+          <div class="item-name">${escapeHtml(it.name || 'Unbenannt')}</div>
+          <div class="item-code">${escapeHtml(it.gtin ? 'GTIN '+it.gtin : (it.pharmacode ? 'PC '+it.pharmacode : it.code || ''))}${it.batch ? ' · Ch. '+escapeHtml(it.batch) : ''}</div>
+        </div>
+        <span class="badge ${st.cls}">${st.label}</span>
+      </div>
+      <div class="item-bottom">
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQty('${it.id}',-1)" aria-label="weniger">–</button>
+          <span class="qty-val">${it.qty}</span>
+          <button class="qty-btn" onclick="changeQty('${it.id}',1)" aria-label="mehr">+</button>
+        </div>
+        <div class="item-actions">
+          ${it.photo ? `<button class="text-btn" onclick="viewPhoto('${it.id}')">Foto</button>` : ''}
+          <button class="text-btn" onclick="deleteItem('${it.id}')">Entfernen</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function changeQty(id, delta){
+  const it = await dbGet('items', id);
+  if(!it) return;
+  it.qty = Math.max(0, (it.qty||0) + delta);
+  it.updatedAt = new Date().toISOString();
+  await dbPut('items', it);
+  await renderList();
+}
+async function deleteItem(id){
+  if(!confirm('Diese Packung aus dem Lager entfernen?')) return;
+  await dbDelete('items', id);
+  await renderList();
+}
+async function viewPhoto(id){
+  const it = await dbGet('items', id);
+  if(!it || !it.photo) return;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `<div class="modal">
+    <h2>${escapeHtml(it.name||'Foto')}</h2>
+    <img class="photo-preview" src="${it.photo}">
+    <button class="btn primary" style="width:100%;margin-top:14px;" onclick="this.closest('.modal-backdrop').remove()">Schliessen</button>
+  </div>`;
+  document.body.appendChild(backdrop);
+}
+
+/* ============== scanning ============== */
+function openScanModal(title, hint, allowManualSkip){
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.id = 'scan-modal';
+  backdrop.innerHTML = `
+    <div class="modal">
+      <h2>${title}</h2>
+      <div id="reader"></div>
+      <div class="scan-hint">${hint}</div>
+      ${allowManualSkip ? `<button class="manual-link" onclick="cancelScan(); openAddForm(null);">Kein Scanner? Manuell erfassen</button>` : ''}
+      <button class="btn ghost" style="width:100%;margin-top:14px;" onclick="cancelScan()">Abbrechen</button>
+    </div>`;
+  document.body.appendChild(backdrop);
+  html5QrCode = new Html5Qrcode('reader');
+  html5QrCode.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 250, height: 200 } },
+    onScanSuccess,
+    () => {} // ignore per-frame decode misses
+  ).catch(err => {
+    document.getElementById('reader').innerHTML = `<p style="color:#fff;padding:20px;font-size:13px;">Kamera nicht verfügbar (${err}). Bitte manuell erfassen oder Berechtigung prüfen.</p>`;
+  });
+}
+function cancelScan(){
+  const m = document.getElementById('scan-modal');
+  if(html5QrCode){
+    html5QrCode.stop().then(()=>html5QrCode.clear()).catch(()=>{});
+    html5QrCode = null;
+  }
+  if(m) m.remove();
+}
+function openScanForItem(){
+  lastScanContext = 'item';
+  openScanModal('Packung scannen', 'Strichcode oder QR-/Data-Matrix-Code in den Rahmen halten.', true);
+}
+
+async function onScanSuccess(decodedText){
+  const ctx = lastScanContext;
+  cancelScan();
+
+  if(ctx === 'switch'){
+    const badges = await getMeta('arztBadges', {rot:null, blau:null});
+    if(badges.rot === decodedText) { await setActiveArzt('rot'); return; }
+    if(badges.blau === decodedText) { await setActiveArzt('blau'); return; }
+    showToast('Unbekanntes Badge – bitte zuerst registrieren');
+    return;
+  }
+  if(ctx === 'badge-setup-rot' || ctx === 'badge-setup-blau'){
+    const which = ctx.split('-')[2];
+    const badges = await getMeta('arztBadges', {rot:null, blau:null});
+    badges[which] = decodedText;
+    await setMeta('arztBadges', badges);
+    refreshSetupStatus();
+    showToast('Badge ' + (which==='rot'?'Rot':'Blau') + ' gespeichert');
+    return;
+  }
+  if(ctx === 'item'){
+    const gs1 = parseGS1(decodedText);
+    if(gs1 && gs1.gtin){
+      const cache = await getMeta('nameCache', {});
+      const knownName = cache[normGtin(gs1.gtin)] || '';
+      openAddForm({
+        code: decodedText, gtin: gs1.gtin, pharmacode: null,
+        batch: gs1.batch || '', expiry: gs1.expiry || '', name: knownName, photo: null
+      });
+      return;
+    }
+    // plain barcode/QR without embedded expiry -> photo step
+    const isNumericShort = /^\d{1,7}$/.test(decodedText);
+    const cache = await getMeta('nameCache', {});
+    const knownName = isNumericShort ? (cache[normGtin(decodedText)] || '') : '';
+    pendingDraft = {
+      code: decodedText,
+      gtin: isNumericShort ? null : (/^\d{8,14}$/.test(decodedText) ? decodedText : null),
+      pharmacode: isNumericShort ? decodedText : null,
+      batch: '', expiry: '', name: knownName, photo: null
+    };
+    triggerPhotoCapture();
+  }
+}
+
+function triggerPhotoCapture(){
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*'; input.capture = 'environment';
+  input.style.display = 'none';
+  document.body.appendChild(input);
+  input.onchange = async () => {
+    if(input.files && input.files[0]){
+      const dataUrl = await compressImage(input.files[0]);
+      pendingDraft.photo = dataUrl;
+    }
+    input.remove();
+    openAddForm(pendingDraft);
+    pendingDraft = null;
+  };
+  input.click();
+}
+function compressImage(file, maxWidth=800, quality=0.6){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = e => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width*scale);
+        canvas.height = Math.round(img.height*scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ============== add / confirm form ============== */
+function openAddForm(draft){
+  const d = draft || {code:'', gtin:null, pharmacode:null, batch:'', expiry:'', name:'', photo:null};
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.id = 'add-modal';
+  backdrop.innerHTML = `
+    <div class="modal">
+      <h2>Packung erfassen</h2>
+      <div class="sub">${d.gtin ? 'GTIN '+escapeHtml(d.gtin) : (d.pharmacode ? 'Pharmacode '+escapeHtml(d.pharmacode) : (d.code ? 'Code: '+escapeHtml(d.code) : 'Manuelle Erfassung'))}</div>
+      <div class="field">
+        <label for="f-name">Name</label>
+        <input id="f-name" type="text" placeholder="z. B. Dafalgan 1g, 16 Tbl." value="${escapeHtml(d.name)}">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="f-expiry">Verfalldatum</label>
+          <input id="f-expiry" type="date" value="${d.expiry || ''}">
+        </div>
+        <div class="field">
+          <label for="f-qty">Menge</label>
+          <input id="f-qty" type="number" min="0" value="1">
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-batch">Charge (optional)</label>
+        <input id="f-batch" type="text" value="${escapeHtml(d.batch||'')}">
+      </div>
+      ${d.photo ? `<img class="photo-preview" src="${d.photo}">` : ''}
+      <div class="modal-actions">
+        <button class="btn ghost" onclick="this.closest('.modal-backdrop').remove()">Abbrechen</button>
+        <button class="btn primary" id="save-item-btn">Speichern</button>
+      </div>
+    </div>`;
+  document.body.appendChild(backdrop);
+  document.getElementById('save-item-btn').onclick = () => saveItem(d);
+  document.getElementById('f-name').focus();
+}
+
+async function saveItem(d){
+  const name = document.getElementById('f-name').value.trim();
+  const expiry = document.getElementById('f-expiry').value;
+  const qty = parseInt(document.getElementById('f-qty').value, 10) || 0;
+  const batch = document.getElementById('f-batch').value.trim();
+  if(!name){ showToast('Bitte einen Namen eingeben'); return; }
+  const now = new Date().toISOString();
+  const item = {
+    id: uuid(), arzt: activeArzt, code: d.code || '', gtin: d.gtin || null,
+    pharmacode: d.pharmacode || null, batch: batch || null, expiry: expiry || null,
+    name, qty, photo: d.photo || null, createdAt: now, updatedAt: now
+  };
+  await dbPut('items', item);
+  const key = d.gtin ? normGtin(d.gtin) : (d.pharmacode ? normGtin(d.pharmacode) : null);
+  if(key){
+    const cache = await getMeta('nameCache', {});
+    cache[key] = name;
+    await setMeta('nameCache', cache);
+  }
+  document.getElementById('add-modal').remove();
+  await renderList();
+  showToast('Gespeichert');
+}
+
+boot();
+</script>
+</body>
+</html>
